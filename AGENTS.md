@@ -28,4 +28,3 @@ weeklyai/
 4. Update documentation and this file if project goals or structure change.
 5. If adding dependencies, list them in `requirements.txt` and ensure they are open source.
 6. When implementing newsletter signup and article models, keep data privacy in mind.
-
