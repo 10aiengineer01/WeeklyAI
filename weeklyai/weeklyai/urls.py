@@ -16,3 +16,17 @@ Including another URLconf
 """
 
 from django.contrib import admin
+from django.urls import path
+
+from newsletter import views as newsletter_views
+from weeklyai.newsletter import views as legal_views
+
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("", newsletter_views.landing, name="landing"),
+    path("subscribe/", newsletter_views.subscribe, name="subscribe"),
+    path("unsubscribe/<str:email>/", newsletter_views.unsubscribe, name="unsubscribe"),
+    path("impressum/", legal_views.impressum, name="impressum"),
+    path("datenschutz/", legal_views.datenschutz, name="datenschutz"),
+]
