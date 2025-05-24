@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{#
+  Template: legal.html
+  Zweck: Gemeinsames Layout für Impressum (§\u00a05\u00a0DDG) und Datenschutzerklärung (DSGVO)
+  Verwendung:    
+    - In der View ein "page"-Schlüssel im Context setzen ("impressum" | "datenschutz").
+    - Zwei HTML-Blöcke aus dem CMS injizieren: "cms_block_impressum", "cms_block_datenschutz".
+  Vorteile:
+    • Eine Datei statt zwei nahezu identischer Templates.
+    • Inhalte bleiben über das CMS editierbar.
+    • Keine Client-Side-Routing-Logik nötig – sauberer Django-Way.
+#}
+
+{% block title %}
+  {% if page == 'impressum' %}Impressum{% elif page == 'datenschutz' %}Datenschutzerklärung{% else %}Rechtsinformationen{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/legal.css' %}" />
+{% endblock %}
+
+{% block content %}
+<main id="main" tabindex="-1" class="container mx-auto px-4 py-8 prose prose-lg dark:prose-invert">
+  <h1 class="text-3xl font-semibold mb-6">
+     {% if page == 'impressum' %}
+       Impressum
+     {% elif page == 'datenschutz' %}
+       Datenschutzerklärung
+     {% else %}
+       {% trans 'Rechtsinformationen' %}
+     {% endif %}
+  </h1>
+
+  {% if page == 'impressum' %}
+     {{ cms_block_impressum|safe }}
+  {% elif page == 'datenschutz' %}
+     {{ cms_block_datenschutz|safe }}
+  {% else %}
+     <p>{% trans 'Die angeforderte Seite konnte nicht gefunden werden.' %}</p>
+  {% endif %}
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const main = document.getElementById('main');
+    main && main.focus();
+  });
+</script>
+{% endblock %}
