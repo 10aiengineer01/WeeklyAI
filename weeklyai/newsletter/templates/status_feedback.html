@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+{# ---------------------------------------------------------------------
+  Template-Datei: status_feedback.html (UI-Baustein 2)
+  Zweck: Eine einzige Seite liefert alle Status-/Feedback-Meldungen
+         • "confirm"          → Bitte bestätige deine Anmeldung (DOI-Mail)
+         • "confirmed"        → Anmeldung bestätigt
+         • "unsubscribed"     → Abmeldung erfolgreich
+         • "already"          → E-Mail bereits registriert
+         • "error"            → Allgemeiner Fehler
+  --------------------------------------------------------------------- #}
+
+{% block extra_css %}
+  <style>
+    :root {
+      --primary:#4B8CFF; --accent:#6937FF; --secondary:#0DC9AB;
+      --gray-100:#F2F2F2; --gray-900:#333333; --white:#FFFFFF;
+    }
+    body{display:flex;min-height:100dvh;flex-direction:column;justify-content:center;align-items:center;background:linear-gradient(135deg,var(--primary) 0%,var(--accent) 100%);color:var(--white);text-align:center;padding:2rem}
+    .box{background:rgba(255,255,255,.1);backdrop-filter:blur(8px);padding:3rem 2rem;border-radius:1.25rem;box-shadow:0 4px 24px rgba(0,0,0,.25);max-width:28rem;width:100%}
+    .icon{width:4rem;height:4rem;margin-inline:auto;margin-bottom:1rem;display:flex;justify-content:center;align-items:center;border-radius:50%;background:var(--secondary)}
+    .icon svg{width:2rem;height:2rem;stroke-width:2;stroke:var(--gray-900);fill:none}
+    h1{font-family:'Montserrat',sans-serif;font-size:1.75rem;margin-bottom:.75rem}
+    p{font-size:1rem;line-height:1.5}
+    .cta{display:inline-block;margin-top:2rem;padding:.75rem 1.5rem;border-radius:.75rem;font-weight:600;background:var(--white);color:var(--gray-900)}
+    .cta:hover,.cta:focus{background:var(--secondary);color:var(--gray-900)}
+  </style>
+{% endblock %}
+
+{% block content %}
+  <main id="status" tabindex="-1">
+    <div class="box" role="status" aria-live="polite">
+      {# Icon je nach Status #}
+      <div class="icon">
+        {% if state == 'confirm' %}
+          <svg viewBox="0 0 24 24"><path d="M12 21v-1a8 8 0 1 1 8-8h1"/></svg>
+        {% elif state == 'confirmed' %}
+          <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+        {% elif state == 'unsubscribed' %}
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        {% elif state == 'already' %}
+          <svg viewBox="0 0 24 24"><path d="M12 20v-6m0-4V4m-8 8h16"/></svg>
+        {% else %}
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        {% endif %}
+      </div>
+      {# Überschrift/Text #}
+      <h1>{{ message }}</h1>
+      {% if state == 'confirm' %}
+        <p>{% trans "Öffne die Bestätigungs‑E‑Mail und klicke auf den Link, um die Anmeldung abzuschließen." %}</p>
+      {% elif state == 'confirmed' %}
+        <p>{% trans "Viel Spaß mit deinen wöchentlichen KI‑Insights!" %}</p>
+      {% elif state == 'unsubscribed' %}
+        <p>{% trans "Du kannst dich jederzeit wieder anmelden – wir würden uns freuen." %}</p>
+      {% elif state == 'already' %}
+        <p>{% trans "Falls du keine Mail findest, prüfe bitte deinen Spam‑Ordner." %}</p>
+      {% else %}
+        <p>{% trans "Bitte versuche es später erneut oder kontaktiere uns bei anhaltenden Problemen." %}</p>
+      {% endif %}
+
+      <a href="{% url 'landing' %}" class="cta">{% trans "Zur Startseite" %}</a>
+    </div>
+  </main>
+{% endblock %}

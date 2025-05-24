@@ -16,7 +16,10 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
+from newsletter import views
+
+from newsletter import views as newsletter_views
 
 from newsletter.views import archive_detail, archive_index
 
