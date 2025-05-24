@@ -18,6 +18,10 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from newsletter import views as newsletter_views
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("", newsletter_views.landing, name="landing"),
+    path("subscribe/", newsletter_views.subscribe, name="subscribe"),
 ]
