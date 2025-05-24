@@ -26,6 +26,4 @@ urlpatterns = [
     path("", newsletter_views.landing, name="landing"),
     path("subscribe/", newsletter_views.subscribe, name="subscribe"),
     path("unsubscribe/<str:email>/", newsletter_views.unsubscribe, name="unsubscribe"),
-    path("impressum/", newsletter_views.impressum, name="impressum"),
-    path("datenschutz/", newsletter_views.datenschutz, name="datenschutz"),
 ]
