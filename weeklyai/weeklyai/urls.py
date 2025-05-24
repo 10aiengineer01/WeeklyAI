@@ -21,6 +21,10 @@ from newsletter import views
 
 from newsletter import views as newsletter_views
 
+from newsletter.views import archive_detail, archive_index
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("newsletter/", archive_index, name="archive_index"),
+    path("newsletter/<slug:slug>/", archive_detail, name="archive_detail"),
 ]
