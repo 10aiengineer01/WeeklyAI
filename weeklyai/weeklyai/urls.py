@@ -19,8 +19,8 @@ from django.contrib import admin
 from django.urls import include, path
 from newsletter import views
 
+from newsletter import views as newsletter_views
+
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("status/<str:code>/", views.status, name="status"),
-    path("", include("newsletter.urls")),
 ]
