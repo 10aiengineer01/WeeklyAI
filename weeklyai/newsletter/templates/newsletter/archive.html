@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% load static i18n humanize %}
+{# ---------------------------------------------------------------------
+  Template‑Datei: archive.html – UI‑Baustein 3 (Newsletter‑Archiv‑Ansicht)
+
+  Funktionsweise
+  -------------
+  • Ohne "issue"‑Objekt im Context  ->  Indexliste aller Ausgaben (Paginierung / Infinite‑Scroll)
+  • Mit   "issue"‑Objekt            ->  Detailansicht eines einzelnen Newsletters
+
+  Erwarteter Context (Index)
+  --------------------------
+  issues    : Paginierter QuerySet (Issue‑Modell), mit Feldern slug, title, teaser, hero_image, published_at.
+  paginator : Django‑Paginator (falls serverseitige Paginierung verwendet wird)
+
+  Erwarteter Context (Detail)
+  ---------------------------
+  issue           : Einzelnes Issue‑Objekt (title, html_body, published_at, hero_image, etc.)
+  next_issue_url  : (optional) URL der vorherigen Ausgabe
+  prev_issue_url  : (optional) URL der nächsten Ausgabe
+
+  URLs (Beispiel)
+  ---------------
+  path('newsletter/', archive_index, name='archive_index')
+  path('newsletter/<slug:slug>/', archive_detail, name='archive_detail')
+
+  --------------------------------------------------------------------- #}
+
+{% block extra_css %}
+  <style>
+    :root {
+      --primary:#4B8CFF; --accent:#6937FF; --secondary:#0DC9AB;
+      --gray-100:#F2F2F2; --gray-900:#333333; --white:#FFFFFF;
+    }
+    /* Grundlayout */
+    .wrapper{width:min(90ch,100%);margin-inline:auto;padding:clamp(1rem,2vw,2rem)}
+    /* INDEX – Kartenliste */
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr));gap:1.5rem}
+    .card{background:var(--white);border-radius:1rem;box-shadow:0 2px 8px rgba(0,0,0,.06);overflow:hidden;display:flex;flex-direction:column;transition:transform .2s ease}
+    .card:hover{transform:translateY(-4px)}
+    .card img{width:100%;aspect-ratio:16/9;object-fit:cover}
+    .card-body{padding:1.25rem;flex:1 1 auto;display:flex;flex-direction:column}
+    .card h2{font-family:'Montserrat',sans-serif;font-size:1.25rem;margin:0 0 .5rem;color:var(--gray-900)}
+    .card p{color:var(--gray-900);flex:1 1 auto;margin-bottom:1rem}
+    .date{font-size:.875rem;color:var(--accent);margin-bottom:.25rem}
+    .read-more{align-self:flex-start;padding:.5rem 1rem;border-radius:.5rem;background:var(--primary);color:var(--white);font-weight:600;transition:background .2s}
+    .read-more:hover,.read-more:focus{background:var(--accent)}
+
+    /* DETAIL */
+    .hero{width:100%;aspect-ratio:16/6;object-fit:cover;border-radius:.75rem;margin-bottom:2rem}
+    article h1{font-family:'Montserrat',sans-serif;font-size:clamp(2rem,4vw,2.5rem);margin-bottom:1rem;color:var(--primary)}
+    article time{display:block;margin-bottom:2rem;color:var(--accent);font-weight:500}
+    article>div{font-family:'Roboto',sans-serif;font-size:1rem;line-height:1.7;color:var(--gray-900)}
+    article img{max-width:100%;height:auto;border-radius:.5rem}
+
+    /* Paginierungs‑Buttons (detail) */
+    .nav-links{display:flex;justify-content:space-between;margin-top:3rem}
+    .nav-links a{padding:.5rem 1rem;border:1px solid var(--accent);border-radius:.5rem;color:var(--accent);font-weight:600}
+    .nav-links a:hover{background:var(--accent);color:var(--white)}
+
+    /* Infinite Scroll Loader */
+    #loader{display:none;justify-content:center;margin:2rem 0}
+    #loader.active{display:flex}
+  </style>
+{% endblock %}
+
+{% block content %}
+  {% if issue %}
+    {# -------------------------------------------------------
+       DETAILANSICHT EINER AUSGABE
+    -------------------------------------------------------- #}
+    <main class="wrapper" tabindex="-1">
+      {% if issue.hero_image %}
+        <img src="{{ issue.hero_image.url }}" alt="" class="hero" loading="lazy"/>
+      {% endif %}
+      <article>
+        <h1>{{ issue.title }}</h1>
+        <time datetime="{{ issue.published_at|date:'c' }}">{{ issue.published_at|naturaltime }}</time>
+        <div>{{ issue.html_body|safe }}</div>
+      </article>
+
+      <nav class="nav-links" aria-label="{% trans 'Weitere Ausgaben' %}">
+        {% if prev_issue_url %}<a href="{{ prev_issue_url }}">← {% trans 'Neuere Ausgabe' %}</a>{% else %}<span></span>{% endif %}
+        {% if next_issue_url %}<a href="{{ next_issue_url }}">{% trans 'Ältere Ausgabe' %} →</a>{% endif %}
+      </nav>
+    </main>
+
+  {% else %}
+    {# -------------------------------------------------------
+       INDEXLISTE – ALLE AUSGABEN
+    -------------------------------------------------------- #}
+    <main class="wrapper" id="archive" tabindex="-1">
+      <h1>{% trans 'Newsletter‑Archiv' %}</h1>
+      <section class="grid" id="issue-grid">
+        {% for issue in issues %}
+          <article class="card">
+            {% if issue.hero_image %}
+              <img src="{{ issue.hero_image.url }}" alt="" loading="lazy"/>
+            {% endif %}
+            <div class="card-body">
+              <span class="date">{{ issue.published_at|date:'d. M Y' }}</span>
+              <h2>{{ issue.title }}</h2>
+              <p>{{ issue.teaser }}</p>
+              <a href="{{ issue.get_absolute_url }}" class="read-more">{% trans 'Lesen' %}</a>
+            </div>
+          </article>
+        {% endfor %}
+      </section>
+
+      {# Paginierung Fallback #}
+      {% if paginator and paginator.num_pages > 1 %}
+        <nav aria-label="{% trans 'Seitennavigation' %}" class="pagination">
+          <ul style="display:flex;gap:.5rem;justify-content:center;margin:2rem 0;padding:0;list-style:none">
+            {% if issues.has_previous %}
+              <li><a href="?page={{ issues.previous_page_number }}" class="read-more">&larr;</a></li>
+            {% endif %}
+            {% for num in paginator.page_range %}
+              {% if num == issues.number %}
+                <li><span aria-current="page" class="read-more" style="background:var(--accent)">{{ num }}</span></li>
+              {% elif num <= 2 or num > paginator.num_pages-2 or num|add:'-1' == issues.number or num|add:'1' == issues.number %}
+                <li><a href="?page={{ num }}" class="read-more">{{ num }}</a></li>
+              {% endif %}
+            {% endfor %}
+            {% if issues.has_next %}
+              <li><a href="?page={{ issues.next_page_number }}" class="read-more">&rarr;</a></li>
+            {% endif %}
+          </ul>
+        </nav>
+      {% endif %}
+      <div id="loader" role="status" aria-live="polite"><span>{% trans 'Lade weitere Ausgaben…' %}</span></div>
+    </main>
+  {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+  <script type="module">
+    // Infinite Scroll über IntersectionObserver
+    const grid = document.getElementById('issue-grid');
+    const loader = document.getElementById('loader');
+    if(grid && 'IntersectionObserver' in window){
+      let page = {{ issues.number|default:1 }};
+      const totalPages = {{ paginator.num_pages|default:1 }};
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if(entry.isIntersecting && page < totalPages){
+            observer.unobserve(entry.target);
+            loadMore();
+          }
+        });
+      },{rootMargin:'200px'});
+      observer.observe(loader);
+
+      async function loadMore(){
+        page++;
+        loader.classList.add('active');
+        try{
+          const res = await fetch(`?page=${page}&partial=1`);
+          const html = await res.text();
+          const temp = document.createElement('div');
+          temp.innerHTML = html;
+          temp.querySelectorAll('.card').forEach(c=>grid.appendChild(c));
+        }catch(e){console.error(e);}finally{loader.classList.remove('active');if(page<totalPages){observer.observe(loader);}}
+      }
+    }
+  </script>
+{% endblock %}
