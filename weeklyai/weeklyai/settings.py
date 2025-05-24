@@ -55,7 +55,10 @@ ROOT_URLCONF = "weeklyai.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "newsletter" / "templates"],
+        "DIRS": [
+            BASE_DIR / "newsletter" / "templates",
+            BASE_DIR / "weeklyai" / "newsletter" / "templates",
+        ],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [

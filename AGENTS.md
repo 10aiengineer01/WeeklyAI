@@ -4,9 +4,9 @@
 The aim of this repository is to build a website for the **WeeklyAI** newsletter. The newsletter covers the latest topics in the field of artificial intelligence. The web app should allow visitors to subscribe with their email address and read previous articles.
 
 ## Current State
-- The project is a fresh Django 5.x project located in `weeklyai/`.
-- It contains only the default settings, URLs, and management scripts created by `django-admin startproject`.
-- No apps, models, or views have been created yet.
+- The repository contains a Django 5.x project located in `weeklyai/`.
+- A `newsletter` app provides a `Subscriber` model, signup form and related views.
+- Templates for the landing page and legal information pages are available.
 
 ## Directory Overview
 ```
@@ -17,7 +17,7 @@ weeklyai/
     __init__.py
     asgi.py
     settings.py      - Default Django settings
-    urls.py          - Only admin site routes
+    urls.py          - Routes for the newsletter app and admin
     wsgi.py
 ```
 
