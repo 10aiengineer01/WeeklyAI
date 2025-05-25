@@ -1,13 +1,37 @@
 {% extends 'newsletter/base.html' %}
+
+{% block extra_css %}
+<style>
+  :root {
+    --primary:#4B8CFF; --accent:#6937FF; --secondary:#0DC9AB;
+    --gray-100:#F2F2F2; --gray-900:#333333; --white:#FFFFFF;
+  }
+  .landing {
+    background: linear-gradient(135deg,var(--primary),var(--accent));
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    color: var(--white);
+  }
+  .landing h1 {
+    font-family: 'Montserrat', sans-serif;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container py-5 text-center">
-  <h1>WeeklyAI</h1>
-  <form action="{% url 'subscribe' %}" method="post">
-    {% csrf_token %}
-    <div class="mb-3">
-      <input type="email" name="email" class="form-control" placeholder="Email" required>
-    </div>
-    <button class="btn btn-primary" type="submit">Subscribe</button>
-  </form>
-</div>
+<section class="landing">
+  <div class="container text-center">
+    <h1 class="display-4 mb-4">WeeklyAI</h1>
+    <form class="row g-3 justify-content-center" action="{% url 'subscribe' %}" method="post">
+      {% csrf_token %}
+      <div class="col-auto">
+        <input type="email" name="email" class="form-control form-control-lg" placeholder="Email" required>
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-light btn-lg px-4" type="submit">Subscribe</button>
+      </div>
+    </form>
+  </div>
+</section>
 {% endblock %}
