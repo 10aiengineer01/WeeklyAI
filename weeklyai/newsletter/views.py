@@ -54,7 +54,16 @@ def impressum(request):
         "legal.html",
         {
             "page": "impressum",
-            "cms_block_impressum": "<p>Impressum – Demo-Text.</p>",
+            "cms_block_impressum": (
+                "<p>Angaben gemäß § 5 TMG</p>"
+                "<p>Ben Tuchtfeld</p>"
+                "<h2>Kontakt</h2>"
+                "<p>"
+                "Telefon: +49 151 20450734<br>"
+                "E-Mail: <a href=\"mailto:ben_work@outlook.de\">"
+                "ben_work@outlook.de</a>"
+                "</p>"
+            ),
         },
     )
 
