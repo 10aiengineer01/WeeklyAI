@@ -66,3 +66,45 @@ class SubscribeTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.fake_client.table_name, "NewsletterDatabaseUser")
         self.assertEqual(self.fake_client.inserted["email"], "test@example.com")
+
+    def test_subscribe_handles_none_response(self):
+        class NoneClient:
+            def __init__(self):
+                self.inserted = None
+
+            def table(self, name):
+                if not hasattr(self, "called"):
+                    self.called = True
+
+                    class SelTable:
+                        def select(self_inner, *a, **k):
+                            return self_inner
+
+                        def eq(self_inner, *a, **k):
+                            return self_inner
+
+                        def maybe_single(self_inner):
+                            return self_inner
+
+                        def execute(self_inner):
+                            return None
+
+                    return SelTable()
+
+                class InsTable:
+                    def __init__(self_inner):
+                        self_inner.data = [{"id": 1}]
+
+                    def insert(self_inner, data):
+                        self.inserted = data
+                        return self_inner
+
+                    def execute(self_inner):
+                        return type("Resp", (), {"data": self_inner.data})()
+
+                return InsTable()
+
+        with patch("newsletter.supabase_client.get_client", return_value=NoneClient()):
+            response = self.client.post("/subscribe/", {"email": "none@test.com"})
+            self.assertEqual(response.status_code, 200)
+            self.assertIsNotNone(response.context["state"])
