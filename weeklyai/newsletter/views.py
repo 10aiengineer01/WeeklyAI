@@ -4,6 +4,7 @@ from django.shortcuts import render, redirect
 from django.utils.translation import gettext as _
 
 from .supabase_client import get_client
+from .emails import send_verification_email
 
 # -----------------------------------------------------------
 #  UI-Block 1  – Landing & Sign-up
@@ -45,12 +46,14 @@ def subscribe(request):
         return _status(request, "error", _("Beim Speichern ist ein Fehler aufgetreten."))
 
     user_id = result.data[0]["id"]
-    print(f"Verifizierungslink: http://localhost:8000/verify/{user_id}/")
+    ok = send_verification_email(email, user_id, request)
+    if not ok:
+        return _status(request, "error", _("Beim E-Mail-Versand ist ein Problem aufgetreten."))
 
     return _status(
         request,
         "confirm",
-        _("Fast geschafft! Bitte bestätige deine Anmeldung (E-Mail-Versand folgt später)."),
+        _("Fast geschafft! Bitte bestätige deine Anmeldung."),
     )
 
 

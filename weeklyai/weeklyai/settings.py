@@ -11,6 +11,11 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
+import os
+import logging
+from dotenv import load_dotenv, find_dotenv
+
+load_dotenv(find_dotenv())
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -124,3 +129,18 @@ STATIC_URL = "static/"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Email configuration via Mailgun
+ANYMAIL = {
+    "MAILGUN_API_KEY": os.getenv("MAILGUN_API_KEY"),
+    "MAILGUN_SENDER_DOMAIN": os.getenv("MAILGUN_DOMAIN"),
+    "MAILGUN_API_URL": "https://api.eu.mailgun.net/v3",
+}
+
+DEFAULT_FROM_EMAIL = os.getenv("EMAIL_FROM")
+
+if ANYMAIL["MAILGUN_API_KEY"] and ANYMAIL["MAILGUN_SENDER_DOMAIN"] and DEFAULT_FROM_EMAIL:
+    EMAIL_BACKEND = "anymail.backends.mailgun.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    logging.getLogger(__name__).warning("Mailgun credentials missing - using console email backend")
