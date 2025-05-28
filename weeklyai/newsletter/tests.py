@@ -63,6 +63,10 @@ class SubscribeTests(TestCase):
         self.addCleanup(patcher.stop)
         patcher.start()
 
+        email_patcher = patch("newsletter.views.send_verification_email", return_value=True)
+        self.addCleanup(email_patcher.stop)
+        email_patcher.start()
+
     def test_subscribe_inserts_email(self):
         response = self.client.post("/subscribe/", {"email": "test@example.com"})
         self.assertEqual(response.status_code, 200)
@@ -131,3 +135,29 @@ class SupabaseClientTests(TestCase):
 
             self.assertIs(client, fake_client)
             mock_create.assert_called_with("http://example.com", "service")
+
+from django.test import RequestFactory
+from anymail.exceptions import AnymailError
+from requests.exceptions import RequestException
+from .emails import send_verification_email
+
+
+class EmailTests(TestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+
+    def test_send_verification_email_success(self):
+        request = self.factory.get("/")
+        with patch("newsletter.emails.send_mail", return_value=1) as mock_mail:
+            ok = send_verification_email("user@test.com", "42", request)
+        self.assertTrue(ok)
+        args, kwargs = mock_mail.call_args
+        self.assertIn("/verify/42/", args[1])
+        self.assertEqual(kwargs["recipient_list"], ["user@test.com"] if "recipient_list" in kwargs else args[3])
+
+    def test_send_verification_email_failure(self):
+        request = self.factory.get("/")
+        with patch("newsletter.emails.send_mail", side_effect=AnymailError()):
+            ok = send_verification_email("user@test.com", "1", request)
+        self.assertFalse(ok)
+
