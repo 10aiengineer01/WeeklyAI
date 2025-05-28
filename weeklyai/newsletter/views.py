@@ -33,7 +33,7 @@ def subscribe(request):
         .maybe_single()
         .execute()
     )
-    if existing.data:
+    if existing and getattr(existing, "data", None):
         return _status(request, "already", _("Diese E-Mail ist bereits registriert."))
 
     result = (
@@ -41,7 +41,7 @@ def subscribe(request):
         .insert({"email": email, "status": False})
         .execute()
     )
-    if not result.data:
+    if not result or not getattr(result, "data", None):
         return _status(request, "error", _("Beim Speichern ist ein Fehler aufgetreten."))
 
     user_id = result.data[0]["id"]
