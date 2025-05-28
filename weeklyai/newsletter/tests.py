@@ -1,5 +1,7 @@
 from django.test import TestCase
 from unittest.mock import patch
+import os
+import importlib
 
 
 class LegalViewTests(TestCase):
@@ -108,3 +110,24 @@ class SubscribeTests(TestCase):
             response = self.client.post("/subscribe/", {"email": "none@test.com"})
             self.assertEqual(response.status_code, 200)
             self.assertIsNotNone(response.context["state"])
+
+
+class SupabaseClientTests(TestCase):
+    def test_service_key_is_preferred(self):
+        env = {
+            "SUPABASE_URL": "http://example.com",
+            "SUPABASE_SERVICE_KEY": "service",
+            "SUPABASE_KEY": "anon",
+        }
+        fake_client = object()
+        with patch.dict(os.environ, env, clear=True), patch(
+            "newsletter.supabase_client.create_client", return_value=fake_client
+        ) as mock_create:
+            import newsletter.supabase_client as sc
+            importlib.reload(sc)
+            sc.get_client.cache_clear()
+
+            client = sc.get_client()
+
+            self.assertIs(client, fake_client)
+            mock_create.assert_called_with("http://example.com", "service")
