@@ -9,9 +9,11 @@
 
 ### Supabase
 
-Create a `.env` file in the project root and define `SUPABASE_URL` and
-`SUPABASE_KEY` inside it. These values will be loaded automatically so the
-application can store newsletter registrations in Supabase.
+Create a `.env` file in the project root and define `SUPABASE_URL` and one of
+`SUPABASE_SERVICE_KEY` or `SUPABASE_SERVICE_ROLE_KEY`. These service keys bypass
+the row level security policies that protect the newsletter table. If you only
+provide the public `SUPABASE_KEY`, inserting new signups may fail with a row
+level security error.
 
 Once running, visit `http://localhost:8000/impressum/` for the Impressum and
 `http://localhost:8000/datenschutz/` for the Datenschutzerkl\u00e4rung. Both pages
