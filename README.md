@@ -9,7 +9,8 @@
 
 ### Supabase
 
-Set the environment variables `SUPABASE_URL` and `SUPABASE_KEY` so the
+Create a `.env` file in the project root and define `SUPABASE_URL` and
+`SUPABASE_KEY` inside it. These values will be loaded automatically so the
 application can store newsletter registrations in Supabase.
 
 Once running, visit `http://localhost:8000/impressum/` for the Impressum and
