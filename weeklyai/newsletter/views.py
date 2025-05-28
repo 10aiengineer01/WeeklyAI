@@ -1,5 +1,9 @@
+from datetime import date
+
 from django.shortcuts import render, redirect
 from django.utils.translation import gettext as _
+
+from .supabase_client import get_client
 
 # -----------------------------------------------------------
 #  UI-Block 1  – Landing & Sign-up
@@ -13,20 +17,36 @@ def landing(request):
 #  Formular abschicken → Status "confirm"
 # -----------------------------------------------------------
 def subscribe(request):
-    """
-    Minimal-Stub:
-    – Nimmt E-Mail nur aus POST entgegen
-    – Speichert noch nichts, schickt keine Mail
-    – Zeigt sofort Status-Seite 'confirm'
-    """
+    """Verarbeitet das Signup-Formular und speichert die Adresse."""
     if request.method != "POST":
-        return redirect("landing")        # redirect ist flexibler als HttpResponseRedirect :contentReference[oaicite:3]{index=3}
+        return redirect("landing")
 
     email = request.POST.get("email", "").strip()
     if not email:
         return _status(request, "error", _("Bitte gib eine gültige E-Mail-Adresse ein."))
 
-    # später: an Supabase / DB schicken
+    client = get_client()
+    existing = (
+        client.table("NewsletterDatabaseUser")
+        .select("id,status")
+        .eq("email", email)
+        .maybe_single()
+        .execute()
+    )
+    if existing.data:
+        return _status(request, "already", _("Diese E-Mail ist bereits registriert."))
+
+    result = (
+        client.table("NewsletterDatabaseUser")
+        .insert({"email": email, "status": False})
+        .execute()
+    )
+    if not result.data:
+        return _status(request, "error", _("Beim Speichern ist ein Fehler aufgetreten."))
+
+    user_id = result.data[0]["id"]
+    print(f"Verifizierungslink: http://localhost:8000/verify/{user_id}/")
+
     return _status(
         request,
         "confirm",
@@ -38,11 +58,28 @@ def subscribe(request):
 #  Abmelden – zeigt nur Feedback-Screen
 # -----------------------------------------------------------
 def unsubscribe(request, email):
+    """Löscht einen Nutzer aus der Supabase-Tabelle."""
+    client = get_client()
+    client.table("NewsletterDatabaseUser").delete().eq("email", email).execute()
     return _status(
         request,
         "unsubscribed",
-        _(f"{email} wurde erfolgreich abgemeldet – Demo-Modus, nix gelöscht."),
+        _(f"{email} wurde erfolgreich abgemeldet."),
     )
+
+
+def verify(request, user_id):
+    """Bestätigt die Anmeldung über einen Link."""
+    client = get_client()
+    result = (
+        client.table("NewsletterDatabaseUser")
+        .update({"status": True, "verified_at": date.today()})
+        .eq("id", user_id)
+        .execute()
+    )
+    if result.data:
+        return _status(request, "confirmed", _("Deine Anmeldung wurde bestätigt."))
+    return _status(request, "error", _("Der Bestätigungslink ist ungültig."))
 
 
 # -----------------------------------------------------------
