@@ -6,6 +6,8 @@ from django.utils.translation import gettext as _
 from .supabase_client import get_client
 from .emails import send_verification_email
 
+from datetime import datetime, timezone
+
 # -----------------------------------------------------------
 #  UI-Block 1  – Landing & Sign-up
 # -----------------------------------------------------------
@@ -72,18 +74,28 @@ def unsubscribe(request, email):
 
 
 def verify(request, user_id):
-    """Bestätigt die Anmeldung über einen Link."""
+    """
+    Bestätigt die Newsletter-Anmeldung über den Link in der E-Mail.
+
+    • setzt status = True
+    • schreibt verified_at = aktueller UTC-Zeitstempel
+    • zeigt Erfolg- bzw. Fehlermeldung im Frontend
+    """
     client = get_client()
+
+    # ISO-8601-String (z. B. "2025-05-28T18:55:42.512029+00:00")
+    timestamp = datetime.now(timezone.utc).isoformat()
+
     result = (
         client.table("NewsletterDatabaseUser")
-        .update({"status": True, "verified_at": date.today()})
-        .eq("id", user_id)
+        .update({"status": True, "verified_at": timestamp})
+        .eq("id", str(user_id))        # str() schadet nicht, auch wenn user_id schon str ist
         .execute()
     )
-    if result.data:
+
+    if result and getattr(result, "data", None):
         return _status(request, "confirmed", _("Deine Anmeldung wurde bestätigt."))
     return _status(request, "error", _("Der Bestätigungslink ist ungültig."))
-
 
 # -----------------------------------------------------------
 #  Impressum & Datenschutz  (UI-Block 4)
