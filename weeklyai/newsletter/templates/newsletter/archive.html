@@ -117,7 +117,7 @@
             {% for num in paginator.page_range %}
               {% if num == issues.number %}
                 <li><span aria-current="page" class="read-more" style="background:var(--accent)">{{ num }}</span></li>
-              {% elif num <= 2 or num > paginator.num_pages-2 or num|add:'-1' == issues.number or num|add:'1' == issues.number %}
+              {% elif num <= 2 or num > paginator.num_pages|add:'-2' or num|add:'-1' == issues.number or num|add:'1' == issues.number %}
                 <li><a href="?page={{ num }}" class="read-more">{{ num }}</a></li>
               {% endif %}
             {% endfor %}

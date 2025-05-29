@@ -6,6 +6,7 @@
    apply migrations.
 2. Activate the environment with `source .venv/bin/activate`.
 3. Start the development server using `python weeklyai/manage.py runserver`.
+4. Visit `/newsletter/` to browse archived newsletter issues fetched from Supabase.
 
 ### Supabase
 

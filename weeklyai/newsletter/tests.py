@@ -59,7 +59,7 @@ class SubscribeTests(TestCase):
                 return FakeTable(self)
 
         self.fake_client = FakeClient()
-        patcher = patch("newsletter.supabase_client.get_client", return_value=self.fake_client)
+        patcher = patch("newsletter.views.get_client", return_value=self.fake_client)
         self.addCleanup(patcher.stop)
         patcher.start()
 
@@ -110,7 +110,7 @@ class SubscribeTests(TestCase):
 
                 return InsTable()
 
-        with patch("newsletter.supabase_client.get_client", return_value=NoneClient()):
+        with patch("newsletter.views.get_client", return_value=NoneClient()):
             response = self.client.post("/subscribe/", {"email": "none@test.com"})
             self.assertEqual(response.status_code, 200)
             self.assertIsNotNone(response.context["state"])
@@ -125,7 +125,7 @@ class SupabaseClientTests(TestCase):
         }
         fake_client = object()
         with patch.dict(os.environ, env, clear=True), patch(
-            "newsletter.supabase_client.create_client", return_value=fake_client
+            "supabase.create_client", return_value=fake_client
         ) as mock_create:
             import newsletter.supabase_client as sc
             importlib.reload(sc)
@@ -149,15 +149,78 @@ class EmailTests(TestCase):
     def test_send_verification_email_success(self):
         request = self.factory.get("/")
         with patch("newsletter.emails.send_mail", return_value=1) as mock_mail:
-            ok = send_verification_email("user@test.com", "42", request)
+            ok = send_verification_email("user@test.com", "00000000-0000-0000-0000-000000000042", request)
         self.assertTrue(ok)
         args, kwargs = mock_mail.call_args
-        self.assertIn("/verify/42/", args[1])
-        self.assertEqual(kwargs["recipient_list"], ["user@test.com"] if "recipient_list" in kwargs else args[3])
+        self.assertIn("/verify/00000000-0000-0000-0000-000000000042/", args[1])
+        if "recipient_list" in kwargs:
+            self.assertEqual(kwargs["recipient_list"], ["user@test.com"])
+        else:
+            self.assertEqual(args[3], ["user@test.com"])
 
     def test_send_verification_email_failure(self):
         request = self.factory.get("/")
         with patch("newsletter.emails.send_mail", side_effect=AnymailError()):
-            ok = send_verification_email("user@test.com", "1", request)
+            ok = send_verification_email("user@test.com", "00000000-0000-0000-0000-000000000001", request)
         self.assertFalse(ok)
+
+
+class ArchiveViewTests(TestCase):
+    def setUp(self):
+        class FakeTable:
+            def __init__(self, data):
+                self.data = data
+
+            def select(self, *a, **k):
+                return self
+
+            def order(self, *a, **k):
+                return self
+
+            def execute(self):
+                return type("Resp", (), {"data": self.data})()
+
+        class FakeClient:
+            def __init__(self, data):
+                self.data = data
+
+            def table(self, name):
+                self.table_name = name
+                return FakeTable(self.data)
+
+        self.sample = [
+            {
+                "slug": "first",
+                "title": "First",
+                "subject": "First issue",
+                "content_html": "<p>Hi</p>",
+                "sent_at": "2024-01-01T00:00:00",
+            },
+            {
+                "slug": "second",
+                "title": "Second",
+                "subject": "Second issue",
+                "content_html": "<p>More</p>",
+                "sent_at": "2024-02-01T00:00:00",
+            },
+        ]
+        self.fake_client = FakeClient(self.sample)
+        patcher1 = patch("newsletter.supabase_client.get_client", return_value=self.fake_client)
+        patcher2 = patch("newsletter.newsletter_data.get_client", return_value=self.fake_client)
+        self.addCleanup(patcher1.stop)
+        self.addCleanup(patcher2.stop)
+        patcher1.start()
+        patcher2.start()
+
+    def test_archive_index_lists_issues(self):
+        response = self.client.get("/newsletter/")
+        self.assertEqual(response.status_code, 200)
+        for item in self.sample:
+            self.assertContains(response, item["title"])
+
+    def test_archive_detail_shows_issue(self):
+        response = self.client.get("/newsletter/first/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "First")
+        self.assertContains(response, "Hi")
 
