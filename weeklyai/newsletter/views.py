@@ -1,10 +1,13 @@
 from datetime import date
+from django.core.paginator import Paginator
+from django.http import Http404
 
 from django.shortcuts import render, redirect
 from django.utils.translation import gettext as _
 
 from .supabase_client import get_client
 from .emails import send_verification_email
+from .newsletter_data import fetch_all_issues
 
 from datetime import datetime, timezone
 
@@ -204,3 +207,34 @@ def datenschutz(request):
 # -----------------------------------------------------------
 def _status(request, code, message):
     return render(request, "status_feedback.html", {"state": code, "message": message})
+
+
+# -----------------------------------------------------------
+#  Newsletter Archive Views
+# -----------------------------------------------------------
+def archive_index(request):
+    """Display a paginated list of newsletter issues fetched from Supabase."""
+    issues = fetch_all_issues()
+    paginator = Paginator(issues, 10)
+    page_number = request.GET.get("page")
+    page_obj = paginator.get_page(page_number)
+    return render(request, "newsletter/archive.html", {"issues": page_obj, "paginator": paginator})
+
+
+def archive_detail(request, slug):
+    """Show a single newsletter issue."""
+    issues = fetch_all_issues()
+    issue_map = {i.slug: i for i in issues}
+    issue = issue_map.get(slug)
+    if not issue:
+        raise Http404()
+
+    index = issues.index(issue)
+    prev_url = issues[index - 1].get_absolute_url() if index > 0 else None
+    next_url = issues[index + 1].get_absolute_url() if index < len(issues) - 1 else None
+
+    return render(
+        request,
+        "newsletter/archive.html",
+        {"issue": issue, "prev_issue_url": prev_url, "next_issue_url": next_url},
+    )
