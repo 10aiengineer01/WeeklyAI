@@ -66,9 +66,6 @@
 
 {% block content %}
   {% if issue %}
-    {# -------------------------------------------------------
-       DETAILANSICHT EINER AUSGABE
-    -------------------------------------------------------- #}
     <main class="wrapper" tabindex="-1">
       {% if issue.hero_image %}
         <img src="{{ issue.hero_image.url }}" alt="" class="hero" loading="lazy"/>
@@ -83,12 +80,10 @@
         {% if prev_issue_url %}<a href="{{ prev_issue_url }}">← {% trans 'Neuere Ausgabe' %}</a>{% else %}<span></span>{% endif %}
         {% if next_issue_url %}<a href="{{ next_issue_url }}">{% trans 'Ältere Ausgabe' %} →</a>{% endif %}
       </nav>
+      <p style="margin-top:1rem"><a href="{% url 'archive_index' %}" class="read-more">{% trans 'Zurück zur Übersicht' %}</a></p>
     </main>
 
   {% else %}
-    {# -------------------------------------------------------
-       INDEXLISTE – ALLE AUSGABEN
-    -------------------------------------------------------- #}
     <main class="wrapper" id="archive" tabindex="-1">
       <h1>{% trans 'Newsletter‑Archiv' %}</h1>
       <section class="grid" id="issue-grid">
