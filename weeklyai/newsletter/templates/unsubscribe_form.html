@@ -1,0 +1,21 @@
+{% extends 'newsletter/base.html' %}
+{% load i18n %}
+
+{% block content %}
+  <div class="container py-5">
+    <main id="main" class="mx-auto" style="max-width:600px;">
+      <h1 class="mb-3">{% trans "Newsletter abmelden" %}</h1>
+      <p>{% trans "Schade, dass du gehst. Hinterlasse uns gerne Feedback." %}</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="email" value="{{ email }}">
+        <div class="mb-3">
+          <label for="id_feedback" class="form-label">{% trans "Feedback (optional)" %}</label>
+          <textarea id="id_feedback" name="feedback" class="form-control" rows="4"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">{% trans "Abmelden" %}</button>
+      </form>
+    </main>
+  </div>
+{% endblock %}
+

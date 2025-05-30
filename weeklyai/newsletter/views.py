@@ -66,14 +66,28 @@ def subscribe(request):
 #  Abmelden – zeigt nur Feedback-Screen
 # -----------------------------------------------------------
 def unsubscribe(request, email):
-    """Löscht einen Nutzer aus der Supabase-Tabelle."""
+    """Unsubscribe a user and collect optional feedback."""
     client = get_client()
-    client.table("NewsletterDatabaseUser").delete().eq("email", email).execute()
-    return _status(
-        request,
-        "unsubscribed",
-        _(f"{email} wurde erfolgreich abgemeldet."),
-    )
+
+    if request.method == "POST":
+        # Read email from the submitted form in case the URL was tampered with
+        address = request.POST.get("email", email).strip()
+        feedback = request.POST.get("feedback", "").strip()
+
+        if feedback:
+            client.table("NewsletterUnsubscribeFeedback").insert(
+                {"email": address, "feedback": feedback}
+            ).execute()
+
+        client.table("NewsletterDatabaseUser").delete().eq("email", address).execute()
+
+        return _status(
+            request,
+            "unsubscribed",
+            _(f"{address} wurde erfolgreich abgemeldet."),
+        )
+
+    return render(request, "unsubscribe_form.html", {"email": email})
 
 
 def verify(request, user_id):
