@@ -224,3 +224,62 @@ class ArchiveViewTests(TestCase):
         self.assertContains(response, "First")
         self.assertContains(response, "Hi")
 
+
+class UnsubscribeTests(TestCase):
+    def setUp(self):
+        class FakeTable:
+            def __init__(self, parent, name):
+                self.parent = parent
+                self.name = name
+                self.deleted = False
+                self.eq_value = None
+                self.inserted = None
+
+            def insert(self, data):
+                self.inserted = data
+                self.parent.insert_calls.append((self.name, data))
+                return self
+
+            def delete(self):
+                self.deleted = True
+                return self
+
+            def eq(self, field, value):
+                self.eq_value = (field, value)
+                return self
+
+            def execute(self):
+                return type("Resp", (), {"data": []})()
+
+        class FakeClient:
+            def __init__(self):
+                self.tables = {}
+                self.insert_calls = []
+
+            def table(self, name):
+                tbl = FakeTable(self, name)
+                self.tables[name] = tbl
+                return tbl
+
+        self.fake_client = FakeClient()
+        patcher = patch("newsletter.views.get_client", return_value=self.fake_client)
+        self.addCleanup(patcher.stop)
+        patcher.start()
+
+    def test_get_unsubscribe_shows_form(self):
+        response = self.client.get("/unsubscribe/test@example.com/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "form")
+
+    def test_post_unsubscribe_deletes_and_records_feedback(self):
+        response = self.client.post(
+            "/unsubscribe/test@example.com/",
+            {"email": "test@example.com", "feedback": "too many"},
+        )
+        self.assertEqual(response.status_code, 200)
+        user_table = self.fake_client.tables.get("NewsletterDatabaseUser")
+        self.assertTrue(user_table.deleted)
+        self.assertEqual(user_table.eq_value, ("email", "test@example.com"))
+        fb_table = self.fake_client.tables.get("NewsletterUnsubscribeFeedback")
+        self.assertEqual(fb_table.inserted["feedback"], "too many")
+
