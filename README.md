@@ -1,5 +1,8 @@
 # WeeklyAI
 
+Newsletter-Plattform mit Archiv, Anmeldung und Abmeldung (Django, Supabase, Vercel).
+**Live:** https://weeklyai.vercel.app
+
 ## Running the Project
 
 1. Run `./setup.sh` to create the virtual environment, install dependencies and
